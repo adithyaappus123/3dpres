@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Project Office — 3D Interactive Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Mono:wght@300;400&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    /* ═══════════════════════════════════════════════════════════
+   OFFICE 3D — Complete Stylesheet
+   Warm, bright, minimal executive aesthetic
+═══════════════════════════════════════════════════════════ */
+    :root {
+      --bg: #f5f0e8;
+      --dark: #1a1510;
+      --gold: #b8923a;
+      --gold-dim: rgba(184, 146, 58, 0.35);
+      --cream: #ede4d0;
+      --text: #2c2318;
+      --text-dim: rgba(44, 35, 24, 0.55);
+      --panel-bg: rgba(250, 246, 238, 0.97);
+      --accent: #3d6b4f;
+      --red: #c0392b;
+      --amber: #d4922a;
+      --green: #27ae60;
+      --shadow: 0 8px 40px rgba(44, 35, 24, 0.18);
+      --font-sans: 'DM Mono', monospace;
+      --font-serif: 'Cormorant Garamond', serif;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--dark)
+    }
+
+    body {
+      font-family: var(--font-sans)
+    }
+
+    canvas {
+      display: block;
+      position: fixed;
+      inset: 0
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      font-family: inherit
+    }
+
+    /* ─ Loading ─ */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 600;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity .9s ease
+    }
+
+    .load-inner {
+      text-align: center
+    }
+
+    .load-logo {
+      font-family: var(--font-serif);
+      font-size: 3.2rem;
+      font-style: italic;
+      font-weight: 300;
+      color: var(--dark);
+      letter-spacing: .12em;
+      margin-bottom: 6px
+    }
+
+    .load-sub {
+      font-size: .6rem;
+      letter-spacing: .45em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 40px
+    }
+
+    .load-bar-track {
+      width: 200px;
+      height: 1px;
+      background: rgba(44, 35, 24, .15);
+      margin: 0 auto 14px
+    }
+
+    .load-bar {
+      height: 1px;
+      width: 0%;
+      background: var(--gold);
+      transition: width .25s ease
+    }
+
+    .load-status {
+      font-size: .55rem;
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      color: var(--text-dim)
+    }
+
+    /* ─ Intro ─ */
+    #intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(26, 21, 16, .84);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(10px);
+      transition: opacity .7s ease
+    }
+
+    #intro-overlay.hidden {
+      opacity: 0;
+      pointer-events: none
+    }
+
+    .intro-card {
+      background: var(--panel-bg);
+      border: 1px solid rgba(184, 146, 58, .2);
+      padding: 44px 48px;
+      max-width: 480px;
+      width: 90%;
+      box-shadow: var(--shadow)
+    }
+
+    .intro-card h1 {
+      font-family: var(--font-serif);
+      font-size: 2.4rem;
+      font-style: italic;
+      font-weight: 300;
+      color: var(--dark);
+      margin-bottom: 10px
+    }
+
+    .intro-card p {
+      font-size: .72rem;
+      line-height: 1.85;
+      color: var(--text-dim);
+      margin-bottom: 28px
+    }
+
+    .intro-controls {
+      margin-bottom: 28px
+    }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(44, 35, 24, .07);
+      font-size: .65rem;
+      color: var(--text-dim)
+    }
+
+    kbd {
+      background: var(--cream);
+      border: 1px solid rgba(44, 35, 24, .15);
+      padding: 3px 8px;
+      font-family: var(--font-sans);
+      font-size: .6rem;
+      color: var(--text);
+      border-radius: 3px
+    }
+
+    #enter-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--dark);
+      color: var(--cream);
+      font-size: .65rem;
+      letter-spacing: .35em;
+      text-transform: uppercase;
+      transition: background .2s
+    }
+
+    #enter-btn:hover {
+      background: #2c2318
+    }
+
+    /* ─ Crosshair ─ */
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 40;
+      pointer-events: none;
+      display: none
+    }
+
+    .ch-h {
+      width: 18px;
+      height: 1px;
+      background: rgba(26, 21, 16, .6);
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%)
+    }
+
+    .ch-v {
+      width: 1px;
+      height: 18px;
+      background: rgba(26, 21, 16, .6);
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%)
+    }
+
+    .ch-dot {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--gold);
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%)
+    }
+
+    #crosshair.highlight .ch-dot {
+      background: #ffcc44;
+      transform: translate(-50%, -50%) scale(2.2);
+      transition: transform .15s
+    }
+
+    /* ─ HUD ─ */
+    #hud-hints {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      pointer-events: none
+    }
+
+    .hint {
+      background: rgba(26, 21, 16, .75);
+      color: #f5f0e8;
+      padding: 8px 16px;
+      font-size: .58rem;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      border-radius: 20px;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .hint-icon {
+      color: var(--gold);
+      font-size: .9rem
+    }
+
+    /* ─ Top bar ─ */
+    #top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      background: linear-gradient(180deg, rgba(245, 240, 232, .92) 0%, transparent 100%);
+      z-index: 40;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .8s
+    }
+
+    #top-bar.show {
+      opacity: 1;
+      pointer-events: auto
+    }
+
+    .tb-left {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 1rem;
+      color: var(--dark);
+      letter-spacing: .06em
+    }
+
+    .tb-right {
+      display: flex;
+      align-items: center;
+      gap: 14px
+    }
+
+    .tb-mode {
+      font-size: .55rem;
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 4px 10px;
+      border: 1px solid rgba(44, 35, 24, .15)
+    }
+
+    #esc-btn {
+      font-size: .55rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      background: transparent;
+      padding: 4px 10px;
+      border: 1px solid rgba(44, 35, 24, .15);
+      transition: border-color .2s, color .2s
+    }
+
+    #esc-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold)
+    }
+
+    /* ─ Tooltip ─ */
+    #tooltip {
+      position: fixed;
+      z-index: 80;
+      pointer-events: none;
+      background: rgba(26, 21, 16, .88);
+      color: var(--cream);
+      padding: 7px 14px;
+      font-size: .58rem;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      border-radius: 3px;
+      border-left: 2px solid var(--gold);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity .15s, transform .15s
+    }
+
+    #tooltip.show {
+      opacity: 1;
+      transform: translateY(0)
+    }
+
+    /* ─ Side panels ─ */
+    .side-panel {
+      position: fixed;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 380px;
+      background: var(--panel-bg);
+      border-left: 1px solid rgba(184, 146, 58, .2);
+      box-shadow: -8px 0 40px rgba(44, 35, 24, .12);
+      transform: translateX(100%);
+      transition: transform .65s var(--ease);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden
+    }
+
+    .side-panel.open {
+      transform: translateX(0)
+    }
+
+    .sticky-variant {
+      background: #fef9e7;
+      border-left-color: rgba(212, 146, 42, .3)
+    }
+
+    .panel-header {
+      padding: 32px 28px 22px;
+      border-bottom: 1px solid rgba(44, 35, 24, .08);
+      position: relative
+    }
+
+    .panel-tag {
+      display: block;
+      font-size: .52rem;
+      letter-spacing: .42em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px
+    }
+
+    .panel-title {
+      font-family: var(--font-serif);
+      font-size: 1.55rem;
+      font-style: italic;
+      font-weight: 300;
+      color: var(--dark);
+      line-height: 1.2
+    }
+
+    .panel-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: .75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(44, 35, 24, .15);
+      transition: border-color .2s, color .2s
+    }
+
+    .panel-close:hover {
+      border-color: var(--gold);
+      color: var(--gold)
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--gold-dim) transparent
+    }
+
+    .panel-body::-webkit-scrollbar {
+      width: 2px
+    }
+
+    .panel-body::-webkit-scrollbar-thumb {
+      background: var(--gold-dim)
+    }
+
+    .p-section {
+      margin-bottom: 24px
+    }
+
+    .p-section-label {
+      font-size: .5rem;
+      letter-spacing: .38em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+      display: block
+    }
+
+    .p-text {
+      font-size: .7rem;
+      line-height: 1.85;
+      color: var(--text)
+    }
+
+    .p-list {
+      list-style: none
+    }
+
+    .p-list li {
+      font-size: .68rem;
+      line-height: 1.7;
+      color: var(--text);
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(44, 35, 24, .06);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start
+    }
+
+    .p-list li::before {
+      content: '—';
+      color: var(--gold);
+      flex-shrink: 0;
+      margin-top: 1px
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px
+    }
+
+    .metric {
+      background: var(--cream);
+      padding: 12px 14px;
+      border: 1px solid rgba(44, 35, 24, .08)
+    }
+
+    .metric-val {
+      font-family: var(--font-serif);
+      font-size: 1.3rem;
+      color: var(--dark);
+      margin-bottom: 3px
+    }
+
+    .metric-key {
+      font-size: .5rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--text-dim)
+    }
+
+    .risk-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(44, 35, 24, .07)
+    }
+
+    .risk-badge {
+      font-size: .48rem;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 2px;
+      flex-shrink: 0;
+      margin-top: 2px
+    }
+
+    .risk-badge.H {
+      background: #fde8e8;
+      color: var(--red)
+    }
+
+    .risk-badge.M {
+      background: #fef3e0;
+      color: var(--amber)
+    }
+
+    .risk-badge.L {
+      background: #e8f5ee;
+      color: var(--green)
+    }
+
+    .risk-text {
+      font-size: .65rem;
+      line-height: 1.65;
+      color: var(--text)
+    }
+
+    @media(max-width:600px) {
+      .side-panel {
+        width: 100%
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- LOADING -->
+  <div id="loading-screen">
+    <div class="load-inner">
+      <div class="load-logo">Office</div>
+      <div class="load-sub">Interactive Project Workspace</div>
+      <div class="load-bar-track">
+        <div class="load-bar" id="load-bar"></div>
+      </div>
+      <div class="load-status" id="load-status">Preparing scene…</div>
+    </div>
+  </div>
+
+  <!-- INTRO -->
+  <div id="intro-overlay">
+    <div class="intro-card">
+      <h1>Project Office</h1>
+      <p>An interactive 3D workspace. Walk around, click objects, and discover project details.</p>
+      <div class="intro-controls">
+        <div class="ctrl-row"><kbd>W A S D</kbd><span>Walk around</span></div>
+        <div class="ctrl-row"><kbd>Mouse</kbd><span>Look around</span></div>
+        <div class="ctrl-row"><kbd>Click objects</kbd><span>Interact</span></div>
+        <div class="ctrl-row"><kbd>ESC / Exit btn</kbd><span>Release cursor / exit mode</span></div>
+      </div>
+      <button id="enter-btn">Enter the Office</button>
+    </div>
+  </div>
+
+  <!-- CROSSHAIR -->
+  <div id="crosshair">
+    <div class="ch-h"></div>
+    <div class="ch-v"></div>
+    <div class="ch-dot"></div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud-hints">
+    <div class="hint" id="hint-interact" style="display:none">
+      <span class="hint-icon">◎</span> Click to interact
+    </div>
+  </div>
+
+  <!-- TOP BAR -->
+  <div id="top-bar">
+    <div class="tb-left">Project Office</div>
+    <div class="tb-right">
+      <div class="tb-mode" id="tb-mode">Free Roam</div>
+      <button id="esc-btn">✕ Exit Mode</button>
+    </div>
+  </div>
+
+  <!-- TOOLTIP -->
+  <div id="tooltip"></div>
+
+  <!-- FILE PANEL -->
+  <div id="file-panel" class="side-panel">
+    <div class="panel-header">
+      <span class="panel-tag" id="fp-tag">File</span>
+      <h2 class="panel-title" id="fp-title">—</h2>
+      <button class="panel-close" id="fp-close">✕</button>
+    </div>
+    <div class="panel-body" id="fp-body"></div>
+  </div>
+
+  <!-- STICKY PANEL -->
+  <div id="sticky-panel" class="side-panel sticky-variant">
+    <div class="panel-header">
+      <span class="panel-tag">Board Note</span>
+      <h2 class="panel-title" id="sp-title">—</h2>
+      <button class="panel-close" id="sp-close">✕</button>
+    </div>
+    <div class="panel-body" id="sp-body"></div>
+  </div>
+
+  <!-- End of panels -->
+
+  <!-- THREE.JS IMPORTMAP -->
+  <script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}
+</script>
+
+  <!-- GSAP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <script type="module">
+    /* ═══════════════════════════════════════════════════════════
+       IMPORTS
+    ═══════════════════════════════════════════════════════════ */
+    import * as THREE from 'three';
+    import { setupMovement, updateMovement } from './movementController.js';
+    import { enterComputer } from './computerMode.js';
+
+    /* ═══════════════════════════════════════════════════════════
+       ── PROJECT DATA ──
+    ═══════════════════════════════════════════════════════════ */
+    const PROJECT_FILES = [
+      {
+        id: 'requirements', label: 'Requirements', icon: '📋',
+        color: '#3d6b4f', colorLight: '#e8f5ee',
+        desc: 'Functional and non-functional specifications for the entire product.',
+        sections: [
+          {
+            label: 'Functional Requirements', list: [
+              'User authentication with OAuth 2.0 + MFA support',
+              'Real-time dashboard with WebSocket data streaming',
+              'Role-based access control (Admin, PM, Developer, Viewer)',
+              'Export to PDF / CSV / Excel for all data tables',
+              'Full audit trail and activity log',
+              'Multi-tenant architecture with isolated data stores',
+            ]
+          },
+          {
+            label: 'Non-Functional Requirements', list: [
+              'Response time < 200ms for 95th percentile API calls',
+              'System uptime SLA of 99.9% (< 8.7h downtime/year)',
+              'Horizontal scalability to 50,000 concurrent users',
+              'GDPR and SOC 2 Type II compliance',
+              'Automated CI/CD pipeline with < 15-min deployment',
+            ]
+          },
+          {
+            label: 'Tech Stack', list: [
+              'Frontend: React 18 + TypeScript + Tailwind CSS',
+              'Backend: Node.js 20 + Fastify + GraphQL',
+              'Database: PostgreSQL 16 + Redis (cache)',
+              'Infra: AWS ECS Fargate + RDS + CloudFront',
+              'Testing: Jest + Playwright + k6 load testing',
+            ]
+          },
+        ],
+      },
+      {
+        id: 'timeline', label: 'Timeline', icon: '📅',
+        color: '#1a5276', colorLight: '#e8f4fd',
+        desc: 'Sprint-by-sprint breakdown across all project phases.',
+        metrics: [{ v: '24 wks', k: 'Duration' }, { v: '6', k: 'Sprints' }, { v: '4', k: 'Phases' }, { v: 'Mar 1', k: 'Go-live' }],
+        sections: [
+          {
+            label: 'Phase 1 — Foundation (Wks 1–4)', list: [
+              'Sprint 1: Infra setup, CI/CD, auth module, DB schema',
+              'Sprint 2: Core API scaffolding, user management, RBAC',
+              'Milestone: Dev environment 100% operational',
+            ]
+          },
+          {
+            label: 'Phase 2 — Core Features (Wks 5–12)', list: [
+              'Sprint 3: Dashboard UI, WebSocket layer, reporting engine',
+              'Sprint 4: Export module, notifications, admin panel',
+              'Sprint 5: Performance optimisation, caching layer',
+              'Milestone: Internal alpha + load test passed',
+            ]
+          },
+          {
+            label: 'Phase 3 — Beta & QA (Wks 13–18)', list: [
+              'Sprint 6: Beta onboarding, feedback cycles, bug fix sprints',
+              '3-week UAT with client stakeholders',
+              'Security pen-testing + accessibility audit',
+              'Milestone: Client sign-off on beta',
+            ]
+          },
+          {
+            label: 'Phase 4 — Launch (Wks 19–24)', list: [
+              'Production deployment + data migration',
+              'Hypercare period (2-week on-call SLA)',
+              'Post-launch retrospective + handover docs',
+              'Milestone: Production go-live ✓',
+            ]
+          },
+        ],
+      },
+      {
+        id: 'budget', label: 'Budget', icon: '💰',
+        color: '#7d6608', colorLight: '#fefde0',
+        desc: 'Full cost breakdown with resource allocation and contingency.',
+        metrics: [{ v: '$348K', k: 'Total' }, { v: '$45K', k: 'Contingency' }, { v: '72%', k: 'People cost' }, { v: 'Q4', k: 'Sign-off' }],
+        sections: [
+          {
+            label: 'Personnel (72% — $250K)', list: [
+              'Project Manager (1 FTE × 24 wks): $48,000',
+              'Frontend Engineers (2 FTE × 20 wks): $80,000',
+              'Backend Engineers (2 FTE × 20 wks): $80,000',
+              'QA Engineer (1 FTE × 16 wks): $26,000',
+              'DevOps Engineer (0.5 FTE × 24 wks): $16,000',
+            ]
+          },
+          {
+            label: 'Infrastructure (12% — $42K)', list: [
+              'AWS compute (ECS Fargate): $18,000/yr',
+              'RDS PostgreSQL Multi-AZ: $12,000/yr',
+              'CloudFront CDN + S3 storage: $6,000/yr',
+              'Monitoring (Datadog): $6,000/yr',
+            ]
+          },
+          {
+            label: 'Tools & Licences (8% — $26K)', list: [
+              'GitHub Enterprise + CI runners: $8,000',
+              'Design tools (Figma): $3,000',
+              'Testing & security tooling: $10,000',
+              'Third-party API integrations: $5,000',
+            ]
+          },
+        ],
+      },
+      {
+        id: 'risk', label: 'Risk Management', icon: '⚠️',
+        color: '#922b21', colorLight: '#fdecea',
+        desc: 'Identified risks, probability, impact and mitigation strategies.',
+        sections: [
+          {
+            label: 'Risk Register', risks: [
+              { level: 'H', title: 'Backend API delays', text: 'Third-party integrations may not meet delivery schedule. Critical path impact: 2–3 weeks.', mitigation: 'Pre-signed contracts with 2-week buffer; parallel mock API development.' },
+              { level: 'H', title: 'Key engineer turnover', text: 'Loss of backend lead mid-project. Knowledge loss, 4-week delay risk.', mitigation: 'Documentation sprints every 2 weeks; cross-training; contractor on retainer.' },
+              { level: 'M', title: 'Scope creep', text: 'Client requests additional features post-approval. Budget overrun risk.', mitigation: 'Strict change-request process; formal approval gate for all scope changes.' },
+              { level: 'M', title: 'Cloud cost overrun', text: 'Unexpected traffic spikes during beta. $10K–20K overage risk.', mitigation: 'AWS Budgets alerts at 80%; auto-scaling caps defined in IaC.' },
+              { level: 'L', title: 'Browser compatibility', text: 'Legacy browser support not in scope. Minor client friction risk.', mitigation: 'Define supported browser matrix in requirements; polyfill plan ready.' },
+            ]
+          },
+        ],
+      },
+      {
+        id: 'team', label: 'Team Roles', icon: '👥',
+        color: '#1a4f6b', colorLight: '#e8f4fd',
+        desc: 'RACI matrix, responsibilities, and reporting lines.',
+        sections: [
+          {
+            label: 'Core Team', list: [
+              'Project Manager — Sarah Chen: Overall delivery, stakeholder comms, risk ownership',
+              'Tech Lead / Backend — James Okafor: Architecture, API design, code review',
+              'Frontend Lead — Priya Sharma: UI/UX implementation, component library, perf',
+              'Backend Engineer — Daniel Park: Feature dev, DB, integrations',
+              'Frontend Engineer — Lena Fischer: React components, accessibility, testing',
+              'QA Engineer — Mohammed Al-Rashid: Test strategy, automation suite, UAT co-ord',
+              'DevOps Engineer — Carlos Rivera: CI/CD, infra-as-code, monitoring',
+            ]
+          },
+          {
+            label: 'Meeting Cadence', list: [
+              'Daily standup 10:00 AM (15 min, remote-first)',
+              'Sprint planning bi-weekly Monday AM',
+              'Sprint review + retro bi-weekly Friday PM',
+              'Stakeholder demo end of each sprint',
+              'Risk review bi-weekly with PM + Tech Lead',
+            ]
+          },
+        ],
+      },
+      {
+        id: 'milestones', label: 'Milestones', icon: '🏁',
+        color: '#4a235a', colorLight: '#f5e6ff',
+        desc: 'Key delivery gates and acceptance criteria.',
+        metrics: [{ v: '6', k: 'Milestones' }, { v: 'Mar 1', k: 'Launch' }, { v: '100%', k: 'Phase 1' }, { v: '67%', k: 'Progress' }],
+        sections: [
+          {
+            label: 'Milestone Tracker', milestones: [
+              { done: true, label: 'M1 — Project kickoff & team onboarding', date: 'Week 1' },
+              { done: true, label: 'M2 — Infrastructure & CI/CD operational', date: 'Week 4' },
+              { done: true, label: 'M3 — Core feature alpha complete', date: 'Week 12' },
+              { done: false, label: 'M4 — Client beta sign-off', date: 'Week 18' },
+              { done: false, label: 'M5 — Security audit passed', date: 'Week 20' },
+              { done: false, label: 'M6 — Production go-live', date: 'Week 24' },
+            ]
+          },
+        ],
+      },
+    ];
+
+    const STICKY_NOTES = [
+      { short: 'Sprint Planning Monday', detail: 'Sprint 6 planning session: Monday 09:00. Backlog refinement by EOD Friday. Capacity: 42 story points. Priority: auth hardening, export module, UAT feedback triage.' },
+      { short: 'Client Demo Friday', detail: 'Stakeholder demo with Emily Watson (Product Owner) + 2 board members. Showcase: dashboard v2, export flow, mobile layout. Refresh staging env Thursday night.' },
+      { short: 'Budget Approval Pending', detail: 'Phase 3 budget extension ($28K) submitted to steering committee. Awaiting CFO signature by Wednesday. Escalation: Sarah → Emily → Finance Director.' },
+      { short: 'Risk: Backend Delay', detail: 'Payment gateway API docs are 2 weeks late from vendor. James flagged critical path impact. Contingency: mock endpoints for sprint 5, live integration pushed to sprint 6.' },
+      { short: 'Team Standup 10AM', detail: 'Daily standup: 10:00 AM Google Meet. Agenda: 1) Blockers first 2) Sprint board walk 3) PR review queue 4) Stakeholder updates. Notes to Confluence by 10:30.' },
+    ];
+
+    /* ═══════════════════════════════════════════════════════════
+       ── PANEL UI HELPERS ──
+    ═══════════════════════════════════════════════════════════ */
+    function renderFilePanel(file) {
+      document.getElementById('fp-tag').textContent = file.label;
+      document.getElementById('fp-tag').style.color = file.color;
+      document.getElementById('fp-title').textContent = file.label;
+      let html = `<div class="p-section"><span class="p-section-label">Overview</span><div class="p-text">${file.desc}</div></div>`;
+      if (file.metrics) {
+        html += `<div class="p-section"><span class="p-section-label">At a Glance</span><div class="metric-grid">`;
+        file.metrics.forEach(m => { html += `<div class="metric" style="background:${file.colorLight}"><div class="metric-val">${m.v}</div><div class="metric-key">${m.k}</div></div>`; });
+        html += `</div></div>`;
+      }
+      file.sections.forEach(sec => {
+        html += `<div class="p-section"><span class="p-section-label">${sec.label}</span>`;
+        if (sec.list) { html += `<ul class="p-list">`; sec.list.forEach(i => { html += `<li>${i}</li>`; }); html += `</ul>`; }
+        if (sec.risks) { sec.risks.forEach(r => { html += `<div class="risk-item"><span class="risk-badge ${r.level}">${r.level === 'H' ? 'HIGH' : r.level === 'M' ? 'MED' : 'LOW'}</span><div class="risk-text"><strong>${r.title}:</strong> ${r.text}<br/><em>Mitigation:</em> ${r.mitigation}</div></div>`; }); }
+        if (sec.milestones) { sec.milestones.forEach(m => { html += `<div class="risk-item"><span style="color:${m.done ? '#27ae60' : '#b8923a'};font-size:.9rem;flex-shrink:0">${m.done ? '✓' : '○'}</span><div class="risk-text"><strong>${m.label}</strong><br/><span style="color:var(--text-dim)">${m.date}</span></div></div>`; }); }
+        html += `</div>`;
+      });
+      document.getElementById('fp-body').innerHTML = html;
+    }
+
+    function renderStickyPanel(note) {
+      document.getElementById('sp-title').textContent = note.short;
+      document.getElementById('sp-body').innerHTML = `<div class="p-section"><span class="p-section-label">Detail</span><div class="p-text">${note.detail}</div></div>`;
+    }
+
+    function populateDesktop() {
+      const c = document.getElementById('desktop-icons');
+      c.innerHTML = '';
+      PROJECT_FILES.forEach(f => {
+        const d = document.createElement('div');
+        d.className = 'desktop-icon';
+        d.innerHTML = `<div class="icon-img" style="background:${f.colorLight};color:${f.color}">${f.icon}</div><div class="icon-label">${f.label}</div>`;
+        d.addEventListener('click', () => openDesktopWindow(f));
+        c.appendChild(d);
+      });
+      document.getElementById('desktop-time').textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function openDesktopWindow(file) {
+      document.getElementById('win-title').textContent = file.label;
+      let html = `<div class="win-section"><span class="win-section-label">Overview</span><div class="win-text">${file.desc}</div></div>`;
+      if (file.metrics) {
+        html += `<div class="win-section"><span class="win-section-label">Key Figures</span><div class="metric-grid">`;
+        file.metrics.forEach(m => { html += `<div class="metric" style="background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08)"><div class="metric-val" style="color:#c8a96e">${m.v}</div><div class="metric-key">${m.k}</div></div>`; });
+        html += `</div></div>`;
+      }
+      file.sections.forEach(sec => {
+        html += `<div class="win-section"><span class="win-section-label">${sec.label}</span>`;
+        if (sec.list) { html += `<ul class="win-list">`; sec.list.forEach(i => { html += `<li>${i}</li>`; }); html += `</ul>`; }
+        if (sec.risks) { sec.risks.forEach(r => { const rc = r.level === 'H' ? '#f87171' : r.level === 'M' ? '#fbbf24' : '#4ade80'; html += `<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span style="color:${rc};flex-shrink:0">●</span><div class="win-text"><strong style="color:rgba(255,255,255,.85)">${r.title}:</strong> ${r.text}</div></div>`; }); }
+        if (sec.milestones) { sec.milestones.forEach(m => { html += `<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span style="color:${m.done ? '#4ade80' : '#fbbf24'}">${m.done ? '✓' : '○'}</span><span class="win-text">${m.label} — <em style="color:rgba(255,255,255,.4)">${m.date}</em></span></div>`; }); }
+        html += `</div>`;
+      });
+      document.getElementById('file-window').classList.add('active');
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       ── RENDERER + SCENE + CAMERA ──
+    ═══════════════════════════════════════════════════════════ */
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0a0c);
+    scene.fog = new THREE.Fog(0x0a0a0c, 2, 8);
+
+    const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.05, 60);
+    camera.position.set(0, 1.65, 1.5);
+    camera.lookAt(0, 1.3, 0);
+
+    /* ═══════════════════════════════════════════════════════════
+   ── FPS CONTROLS (Using modular movementController) ──
+═══════════════════════════════════════════════════════════ */
+    const movementManager = setupMovement(
+      camera,
+      renderer.domElement,
+      () => { // onLock
+        document.getElementById('crosshair').style.display = 'block';
+        document.getElementById('top-bar').classList.add('show');
+      },
+      () => { // onUnlock
+        document.getElementById('crosshair').style.display = 'none';
+      }
+    );
+    const plc = movementManager.getControls();
+
+    /* ═══════════════════════════════════════════════════════════
+       ── MATERIALS ──
+    ═══════════════════════════════════════════════════════════ */
+    const M = {
+      floor: new THREE.MeshStandardMaterial({ color: 0xc4b898, roughness: 0.82, metalness: 0.0 }),
+      ceil: new THREE.MeshStandardMaterial({ color: 0xf7f2ea, roughness: 1.0 }),
+      wallMain: new THREE.MeshStandardMaterial({ color: 0xe8e0ce, roughness: 0.95 }),
+      wallWarm: new THREE.MeshStandardMaterial({ color: 0xddd0b4, roughness: 0.92 }),
+      deskTop: new THREE.MeshStandardMaterial({ color: 0x4a2e14, roughness: 0.44, metalness: 0.04 }),
+      deskLeg: new THREE.MeshStandardMaterial({ color: 0x2e1c0a, roughness: 0.72 }),
+      metalBrt: new THREE.MeshStandardMaterial({ color: 0xa8987e, roughness: 0.28, metalness: 0.78 }),
+      metalDrk: new THREE.MeshStandardMaterial({ color: 0x1a1a22, roughness: 0.52, metalness: 0.78 }),
+      monBezel: new THREE.MeshStandardMaterial({ color: 0x181820, roughness: 0.55, metalness: 0.6 }),
+      keyb: new THREE.MeshStandardMaterial({ color: 0x22222c, roughness: 0.65, metalness: 0.3 }),
+      shade: new THREE.MeshStandardMaterial({ color: 0x2a1e0e, roughness: 0.7, side: THREE.DoubleSide }),
+      lampGlow: new THREE.MeshStandardMaterial({ color: 0xfff5dc, emissive: 0xfff5dc, emissiveIntensity: 4 }),
+      cork: new THREE.MeshStandardMaterial({ color: 0xa07a38, roughness: 0.94 }),
+      corkFrm: new THREE.MeshStandardMaterial({ color: 0x3d2910, roughness: 0.85 }),
+      paper: new THREE.MeshStandardMaterial({ color: 0xf8f2e4, roughness: 0.95 }),
+      skirting: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }),
+      door: new THREE.MeshStandardMaterial({ color: 0xf2ece0, roughness: 0.78 }),
+      glass: new THREE.MeshStandardMaterial({ color: 0xb8d8e8, roughness: 0.04, metalness: 0.08, transparent: true, opacity: 0.2 }),
+      plant: new THREE.MeshStandardMaterial({ color: 0x357030, roughness: 0.85 }),
+      plantPot: new THREE.MeshStandardMaterial({ color: 0x8b5e3c, roughness: 0.8 }),
+      rug: new THREE.MeshStandardMaterial({ color: 0x806050, roughness: 0.96 }),
+      chair: new THREE.MeshStandardMaterial({ color: 0x181824, roughness: 0.72, metalness: 0.22 }),
+      chairAcc: new THREE.MeshStandardMaterial({ color: 0x8a8898, roughness: 0.35, metalness: 0.7 }),
+      blotter: new THREE.MeshStandardMaterial({ color: 0x0c0b09, roughness: 0.98 }),
+      bookArr: [0x8b2020, 0x205020, 0x202080, 0x806020, 0x602060, 0x203060].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 })),
+    };
+
+    /* ═══════════════════════════════════════════════════════════
+       ── GEOMETRY HELPERS ──
+    ═══════════════════════════════════════════════════════════ */
+    const mkBox = (w, h, d, mat) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.castShadow = m.receiveShadow = true; return m;
+    };
+    const mkCyl = (rt, rb, h, seg, mat) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+      m.castShadow = m.receiveShadow = true; return m;
+    };
+
+    /* ═══════════════════════════════════════════════════════════
+       ── ROOM ──
+    ═══════════════════════════════════════════════════════════ */
+    const R = { w: 6, h: 2.8, d: 6 };
+
+    // Floor
+    const floorMesh = mkBox(R.w, 0.12, R.d, M.floor);
+    floorMesh.position.set(0, -0.06, 0); scene.add(floorMesh);
+
+    // Rug
+    const rug = mkBox(4.0, 0.022, 2.8, M.rug);
+    rug.position.set(0, 0.01, 0.4); scene.add(rug);
+
+    // Ceiling
+    const ceilMesh = mkBox(R.w, 0.1, R.d, M.ceil);
+    ceilMesh.position.set(0, R.h, 0); scene.add(ceilMesh);
+
+    // Walls
+    const addWall = (w, h, d, x, y, z, mat = M.wallMain) => { const m = mkBox(w, h, d, mat); m.position.set(x, y, z); scene.add(m); };
+    addWall(R.w, R.h, 0.12, 0, R.h / 2, -R.d / 2);   // back
+    addWall(R.w, R.h, 0.12, 0, R.h / 2, R.d / 2);   // front
+    addWall(0.12, R.h, R.d, -R.w / 2, R.h / 2, 0, M.wallWarm); // left
+    addWall(0.12, R.h, R.d, R.w / 2, R.h / 2, 0, M.wallMain); // right
+
+    // Skirting boards
+    const sk = (w, x, z, ry = 0) => { const m = mkBox(w, 0.14, 0.04, M.skirting); m.position.set(x, 0.07, z); m.rotation.y = ry; scene.add(m); };
+    sk(R.w, 0, -R.d / 2); sk(R.w, 0, R.d / 2); sk(R.d, -R.w / 2, 0, -Math.PI / 2); sk(R.d, R.w / 2, 0, -Math.PI / 2);
+
+    // Door
+    const doorFrm = mkBox(1.2, 2.15, 0.16, new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.85 }));
+    doorFrm.position.set(-R.w / 2 + 0.8, 1.075, R.d / 2); scene.add(doorFrm);
+    const door = mkBox(1.06, 2.05, 0.07, new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.85 }));
+    door.position.set(-R.w / 2 + 0.8, 1.025, R.d / 2 + 0.02); scene.add(door);
+
+    /* ═══════════════════════════════════════════════════════════
+       ── DESK ──
+    ═══════════════════════════════════════════════════════════ */
+    const deskG = new THREE.Group();
+    deskG.position.set(0, 0, -0.6);
+    scene.add(deskG);
+    const DY = 0.76;
+
+    // Surface
+    const dTop = mkBox(2.5, 0.065, 1.1, M.deskTop); dTop.position.set(0, DY, 0); deskG.add(dTop);
+    // Aprons
+    [[0, DY - 0.072, 0.52, 2.3, 0.1, 0.04], [0, DY - 0.072, -0.52, 2.3, 0.1, 0.04],
+    [-1.22, DY - 0.072, 0, 0.04, 0.1, 1.04], [1.22, DY - 0.072, 0, 0.04, 0.1, 1.04]].forEach(([x, y, z, w, h, d]) => {
+      const a = mkBox(w, h, d, M.deskLeg); a.position.set(x, y, z); deskG.add(a);
+    });
+    // Legs
+    [[-1.12, -0.46], [-1.12, 0.46], [1.12, -0.46], [1.12, 0.46]].forEach(([x, z]) => {
+      const leg = mkBox(0.07, DY - 0.02, 0.07, M.deskLeg); leg.position.set(x, (DY - 0.02) / 2, z); deskG.add(leg);
+      const foot = mkBox(0.11, 0.022, 0.11, M.deskLeg); foot.position.set(x, 0.011, z); deskG.add(foot);
+    });
+    // Blotter
+    const blotter = mkBox(1.5, 0.008, 0.78, M.blotter); blotter.position.set(-0.1, DY + 0.007, 0.06); deskG.add(blotter);
+
+    /* ═══════════════════════════════════════════════════════════
+       ── OFFICE CHAIR ──
+    ═══════════════════════════════════════════════════════════ */
+    const chairG = new THREE.Group(); chairG.position.set(0, 0, 1.1); scene.add(chairG);
+    const seat = mkBox(0.6, 0.09, 0.56, M.chair); seat.position.y = 0.47; chairG.add(seat);
+    const back = mkBox(0.58, 0.64, 0.08, M.chair); back.position.set(0, 0.82, -0.27); back.rotation.x = -0.08; chairG.add(back);
+    // Armrests
+    [[-0.27], [0.27]].forEach(([x]) => {
+      const ar = mkBox(0.045, 0.06, 0.34, M.chairAcc); ar.position.set(x, 0.56, -0.04); chairG.add(ar);
+    });
+    const poleC = mkCyl(0.025, 0.025, 0.38, 10, M.chairAcc); poleC.position.y = 0.19; chairG.add(poleC);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const spk = mkCyl(0.011, 0.011, 0.3, 8, M.chairAcc);
+      spk.position.set(Math.cos(a) * 0.15, 0.055, Math.sin(a) * 0.15);
+      spk.rotation.z = Math.PI / 2; spk.rotation.y = -a; chairG.add(spk);
+      const whl = mkCyl(0.032, 0.032, 0.04, 10, M.chair);
+      whl.position.set(Math.cos(a) * 0.29, 0.032, Math.sin(a) * 0.29);
+      whl.rotation.z = Math.PI / 2; chairG.add(whl);
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       ── MONITOR (XP Wallpaper) ──
+    ═══════════════════════════════════════════════════════════ */
+    const textureLoader = new THREE.TextureLoader();
+    const screenTex = textureLoader.load('./xp-wallpaper.jpg');
+    screenTex.colorSpace = THREE.SRGBColorSpace;
+
+    function drawScreenIdle() {
+      // Default to no-op since texture is an image now
+    }
+
+    const screenMat2 = new THREE.MeshStandardMaterial({
+      map: screenTex, roughness: 0.06, metalness: 0.0,
+      emissiveMap: screenTex, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 0.5,
+    });
+
+    const monG = new THREE.Group(); monG.position.set(-0.44, DY, -0.28); deskG.add(monG);
+    const mBase = mkCyl(0.07, 0.11, 0.026, 24, M.monBezel); mBase.position.y = 0.013; monG.add(mBase);
+    const mNeck = mkCyl(0.022, 0.022, 0.29, 12, M.metalDrk); mNeck.position.y = 0.158; monG.add(mNeck);
+    const mArm = mkBox(0.22, 0.026, 0.065, M.metalDrk); mArm.position.y = 0.308; monG.add(mArm);
+    const mBezel = mkBox(1.1, 0.72, 0.058, M.monBezel); mBezel.position.y = 0.72; monG.add(mBezel);
+    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.62), screenMat2);
+    screenMesh.position.set(0, 0.72, 0.033); screenMesh.userData.isMonitor = true; monG.add(screenMesh);
+    const screenGlow = new THREE.PointLight(0x4060ff, 0.14, 1.4); screenGlow.position.set(0, 0.72, 0.2); monG.add(screenGlow);
+
+    /* ═══════════════════════════════════════════════════════════
+       ── KEYBOARD + MOUSE ──
+    ═══════════════════════════════════════════════════════════ */
+    const kbG = new THREE.Group(); kbG.position.set(-0.14, DY + 0.006, 0.26); deskG.add(kbG);
+    mkBox(0.76, 0.021, 0.25, M.keyb).position.set(0, 0.01, 0); kbG.add(kbG.children[0] || mkBox(0.76, 0.021, 0.25, M.keyb));
+    const kbBase2 = mkBox(0.76, 0.021, 0.25, M.keyb); kbBase2.position.y = 0.01; kbG.add(kbBase2);
+    for (let r = 0; r < 4; r++) for (let col = 0; col < 13; col++) {
+      const key = mkBox(0.044, 0.013, 0.039, new THREE.MeshStandardMaterial({ color: 0x2a2a36, roughness: 0.65 }));
+      key.position.set(-0.31 + col * 0.053, 0.022, -0.086 + r * 0.057); kbG.add(key);
+    }
+    const spaceBar = mkBox(0.26, 0.013, 0.039, new THREE.MeshStandardMaterial({ color: 0x2a2a36, roughness: 0.65 }));
+    spaceBar.position.set(0.02, 0.022, 0.08); kbG.add(spaceBar);
+
+    const mseG = new THREE.Group(); mseG.position.set(0.46, DY + 0.006, 0.24); deskG.add(mseG);
+    const mseBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.033, 0.052, 8, 14), new THREE.MeshStandardMaterial({ color: 0x1e1e28, roughness: 0.52, metalness: 0.4 }));
+    mseBody.position.y = 0.025; mseBody.rotation.x = Math.PI / 2; mseBody.castShadow = true; mseG.add(mseBody);
+
+    /* ═══════════════════════════════════════════════════════════
+       ── DESK LAMP ──
+    ═══════════════════════════════════════════════════════════ */
+    const lampG = new THREE.Group(); lampG.position.set(1.0, DY, -0.36); deskG.add(lampG);
+    const lBase = mkCyl(0.09, 0.11, 0.032, 24, M.metalBrt); lBase.position.y = 0.016; lampG.add(lBase);
+    const lStem = mkCyl(0.015, 0.015, 0.46, 10, M.metalBrt); lStem.position.set(0, 0.26, 0); lStem.rotation.z = 0.09; lampG.add(lStem);
+    const lJt = new THREE.Mesh(new THREE.SphereGeometry(0.025, 14, 14), M.metalBrt); lJt.position.set(0.042, 0.49, 0); lampG.add(lJt);
+    const lArm = mkCyl(0.013, 0.013, 0.38, 10, M.metalBrt); lArm.position.set(0.012, 0.68, 0); lArm.rotation.z = -0.14; lampG.add(lArm);
+    const lampHdG = new THREE.Group(); lampHdG.position.set(-0.04, 0.87, 0); lampHdG.rotation.z = 2.38; lampG.add(lampHdG);
+    const lShade = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.21, 28, 1, true), M.shade); lShade.castShadow = true; lampHdG.add(lShade);
+    const lGlow = new THREE.Mesh(new THREE.CircleGeometry(0.09, 28), M.lampGlow); lGlow.position.set(0, -0.104, 0); lampHdG.add(lGlow);
+    const lRim = mkCyl(0.121, 0.121, 0.012, 28, M.metalBrt); lRim.position.set(0, 0.107, 0); lampHdG.add(lRim);
+    const lampClickables = [lBase, lStem, lJt, lArm, lShade, lGlow, lRim];
+    let lampOn = true;
+
+    // Pen + coffee
+    const penMesh = mkCyl(0.008, 0.006, 0.19, 10, M.metalDrk); penMesh.rotation.z = Math.PI / 2; penMesh.rotation.y = 0.18; penMesh.position.set(0.34, DY + 0.006, -0.12); deskG.add(penMesh);
+    const cupG = new THREE.Group(); cupG.position.set(-1.1, DY + 0.001, -0.14); deskG.add(cupG);
+    const cupBod = mkCyl(0.046, 0.038, 0.105, 22, new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.65 })); cupBod.position.y = 0.052; cupG.add(cupBod);
+    const cupSau = mkCyl(0.078, 0.078, 0.007, 24, new THREE.MeshStandardMaterial({ color: 0x2a1e14, roughness: 0.7 })); cupSau.position.y = -0.056; cupG.add(cupSau);
+
+    /* ═══════════════════════════════════════════════════════════
+       ── FILE FOLDERS ──
+    ═══════════════════════════════════════════════════════════ */
+    const folderMeshes = [];
+    const FOLDER_COLORS = [0x1f6b45, 0x1a4d7a, 0x7a3e1e, 0x922b21, 0x1a4f6b, 0x4a235a];
+    const FOLDER_POS = [
+      { x: -0.78, z: -0.05, ry: 0.05 }, { x: -0.47, z: 0.04, ry: -0.04 },
+      { x: -0.16, z: -0.02, ry: 0.06 }, { x: 0.15, z: 0.04, ry: -0.05 },
+      { x: 0.46, z: -0.02, ry: 0.04 }, { x: 0.77, z: 0.0, ry: -0.06 },
+    ];
+    PROJECT_FILES.forEach((fd, i) => {
+      const pos = FOLDER_POS[i];
+      const fG = new THREE.Group(); fG.position.set(pos.x, DY + 0.001, pos.z); fG.rotation.y = pos.ry; deskG.add(fG);
+      const fMat = new THREE.MeshStandardMaterial({ color: FOLDER_COLORS[i], roughness: 0.74, metalness: 0.02 });
+      const fMatD = new THREE.MeshStandardMaterial({ color: FOLDER_COLORS[i] & 0x606060, roughness: 0.8 });
+      const body = mkBox(0.21, 0.011, 0.17, fMat); fG.add(body);
+      const tab = mkBox(0.072, 0.011, 0.026, fMatD); tab.position.set(-0.04, 0, -0.095); fG.add(tab);
+      const covG = new THREE.Group(); covG.position.set(0, 0.006, -0.085); fG.add(covG);
+      const cover = mkBox(0.21, 0.009, 0.17, fMat); cover.position.set(0, 0, 0.085); covG.add(cover);
+      for (let p = 0; p < 3; p++) { const pg = mkBox(0.18, 0.002, 0.14, M.paper); pg.position.set(0, -(0.002 + p * 0.003), 0.085); covG.add(pg); }
+      folderMeshes.push({ group: fG, coverGroup: covG, data: fd, isOpen: false, baseY: DY + 0.001, baseZ: pos.z, baseRY: pos.ry, idx: i });
+    });
+
+    /* ═══════════════════════════════════════════════════════════
+       ── BULLETIN BOARD ──
+    ═══════════════════════════════════════════════════════════ */
+    const boardG = new THREE.Group(); boardG.position.set(0, 2.0, -R.d / 2 + 0.09); scene.add(boardG);
+    const bFrame = mkBox(3.0, 1.65, 0.055, M.corkFrm); boardG.add(bFrame);
+    const bCork = mkBox(2.74, 1.4, 0.03, M.cork); bCork.position.z = 0.035; boardG.add(bCork);
+    [[0, 0.77, 0.042, 3.0, 0.07, 0.07], [0, -0.77, 0.042, 3.0, 0.07, 0.07],
+    [-1.47, 0, 0.042, 0.07, 1.65, 0.07], [1.47, 0, 0.042, 0.07, 1.65, 0.07]].forEach(([x, y, z, w, h, d]) => {
+      const e = mkBox(w, h, d, M.corkFrm); e.position.set(x, y, z); boardG.add(e);
+    });
+
+    const stickyMeshes = [];
+    const STICKY_COLS = [0xf4d03f, 0x58d68d, 0xf39c12, 0xe74c3c, 0x3498db];
+    STICKY_NOTES.forEach((note, i) => {
+      const col = i % 3, row = Math.floor(i / 3);
+      const sx = -0.92 + col * 0.92 + (Math.random() - 0.5) * 0.06;
+      const sy = 0.36 - row * 0.56 + (Math.random() - 0.5) * 0.04;
+      const sMat = new THREE.MeshStandardMaterial({ color: STICKY_COLS[i], roughness: 0.88 });
+      const sticky = mkBox(0.72, 0.48, 0.013, sMat);
+      sticky.position.set(sx, sy, 0.054);
+      sticky.rotation.z = ((Math.random() - 0.5) * 16) * Math.PI / 180;
+      sticky.userData.stickyIdx = i; sticky.userData.isSticky = true;
+      boardG.add(sticky);
+      const pin = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), new THREE.MeshStandardMaterial({ color: 0xaa2020, roughness: 0.5 }));
+      pin.position.set(sx + (Math.random() - 0.5) * 0.08, sy + 0.2, 0.07); boardG.add(pin);
+      stickyMeshes.push({ mesh: sticky, data: note, baseZ: 0.054 });
+    });
+
+    /* ═══════════════════════════════════════════════════════════
+       ── DUST PARTICLES ──
+    ═══════════════════════════════════════════════════════════ */
+    const PC = 100;
+    const pGeo = new THREE.BufferGeometry();
+    const pPos = new Float32Array(PC * 3), pVel = new Float32Array(PC * 3);
+    for (let i = 0; i < PC; i++) {
+      pPos[i * 3] = (Math.random() - 0.5) * 5; pPos[i * 3 + 1] = Math.random() * 2.4; pPos[i * 3 + 2] = (Math.random() - 0.5) * 5;
+      pVel[i * 3] = (Math.random() - 0.5) * 0.0028; pVel[i * 3 + 1] = (Math.random() - 0.5) * 0.0018 + 0.0008; pVel[i * 3 + 2] = (Math.random() - 0.5) * 0.0028;
+    }
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    const pMat = new THREE.PointsMaterial({ color: 0xffd090, size: 0.019, transparent: true, opacity: 0.32 });
+    const particles = new THREE.Points(pGeo, pMat);
+    scene.add(particles);
+
+    /* ═══════════════════════════════════════════════════════════
+       ── LIGHTING ──
+    ═══════════════════════════════════════════════════════════ */
+    // Ambient lighting (very dim room)
+    const ambient = new THREE.AmbientLight(0xffeedd, 0.08); scene.add(ambient);
+
+    // Desk lamp point light (main light source for desk)
+    const lampPt = new THREE.PointLight(0xfff0c0, 16.0, 8.0, 1.2);
+    lampPt.position.set(deskG.position.x + lampG.position.x, deskG.position.y + lampG.position.y + lampHdG.position.y - 0.1, deskG.position.z + lampG.position.z);
+    lampPt.castShadow = true; lampPt.shadow.mapSize.set(1024, 1024); scene.add(lampPt);
+
+    const screenAmbient = new THREE.PointLight(0x4060ff, 0.5, 3.0);
+    screenAmbient.position.set(-0.44, 1.45, -0.2); scene.add(screenAmbient);
+
+    // Board spotlight (dim accent)
+    const bSpot = new THREE.SpotLight(0xfff8e0, 3.0, 6, Math.PI * 0.18, 0.7, 1.8);
+    bSpot.position.set(0, 3.0, -1.0); bSpot.target.position.set(0, 2.0, -3.0); scene.add(bSpot, bSpot.target);
+
+    let lampBaseIntens = { spot: lampPt.intensity, ambient: ambient.intensity };
+
+    /* ═══════════════════════════════════════════════════════════
+       ── RAYCASTING ──
+    ═══════════════════════════════════════════════════════════ */
+    const raycaster = new THREE.Raycaster();
+    const CENTER = new THREE.Vector2(0, 0);
+    const MOUSE_UI = new THREE.Vector2();
+    let hoverTarget = null;
+    let activeFolder = null;
+    let activeStickyRef = null;
+    let computerMode = false;
+    let boardZoomed = false;
+
+    function getAllInteractables() {
+      const arr = [...lampClickables, screenMesh, bCork];
+      folderMeshes.forEach(fm => fm.group.traverse(o => { if (o.isMesh) arr.push(o); }));
+      stickyMeshes.forEach(sm => arr.push(sm.mesh));
+      return arr;
+    }
+
+    function detectHoverFPS() {
+      raycaster.setFromCamera(CENTER, camera);
+      const hits = raycaster.intersectObjects(getAllInteractables(), false);
+      const hint = document.getElementById('hint-interact');
+      const ch = document.getElementById('crosshair');
+      if (hits.length && hits[0].distance < 5.0) {
+        hoverTarget = hits[0].object; hint.style.display = 'flex'; ch.classList.add('highlight');
+      } else {
+        hoverTarget = null; hint.style.display = 'none'; ch.classList.remove('highlight');
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       ── ACTIONS ──
+    ═══════════════════════════════════════════════════════════ */
+    function toggleLamp() {
+      lampOn = !lampOn;
+      gsap.to(lampPt, { intensity: lampOn ? lampBaseIntens.spot : 0, duration: 0.6, ease: 'power2.inOut' });
+      gsap.to(ambient, { intensity: lampOn ? lampBaseIntens.ambient : 0.02, duration: 0.75, ease: 'power2.inOut' });
+      gsap.to(M.lampGlow, { emissiveIntensity: lampOn ? 4 : 0.04, duration: 0.45, ease: 'power2.inOut' });
+      gsap.to(screenGlow, { intensity: lampOn ? 0.14 : 0.06, duration: 0.5 });
+    }
+
+    function openFolder(fm) {
+      fm.isOpen = true; activeFolder = fm;
+      gsap.to(fm.group.position, { y: fm.baseY + 0.042, z: fm.group.position.z + 0.14, duration: 0.58, ease: 'power3.out' });
+      gsap.to(fm.coverGroup.rotation, { x: -Math.PI * 0.7, duration: 0.75, ease: 'power3.inOut' });
+      gsap.to(fm.group.rotation, { y: fm.baseRY + 0.04, duration: 0.52, ease: 'power2.out' });
+      renderFilePanel(fm.data);
+      document.getElementById('file-panel').classList.add('open');
+    }
+    function closeFolder(fm, instant = false) {
+      fm.isOpen = false; if (activeFolder === fm) activeFolder = null;
+      const d = instant ? 0.18 : 0.45;
+      gsap.to(fm.group.position, { y: fm.baseY, z: FOLDER_POS[fm.idx].z, duration: d, ease: 'power2.inOut' });
+      gsap.to(fm.coverGroup.rotation, { x: 0, duration: d + 0.07, ease: 'power2.inOut' });
+      gsap.to(fm.group.rotation, { y: fm.baseRY, duration: d, ease: 'power2.inOut' });
+    }
+    function toggleFolder(fm) {
+      if (fm.isOpen) { closeFolder(fm); document.getElementById('file-panel').classList.remove('open'); }
+      else { if (activeFolder) closeFolder(activeFolder, true); openFolder(fm); }
+    }
+
+    function openStickyNote(sm) {
+      renderStickyPanel(sm.data);
+      document.getElementById('sticky-panel').classList.add('open');
+      gsap.to(sm.mesh.position, { z: sm.baseZ + 0.055, duration: 0.28, ease: 'power2.out' });
+      activeStickyRef = sm;
+    }
+
+    function enterComputerMode() {
+      // Trigger new modular transition
+      enterComputer(camera, screenMesh, () => {
+        movementManager.lock();
+      });
+    }
+
+    function zoomToBoard() {
+      if (boardZoomed) return;
+      boardZoomed = true; plc.unlock(); fpsActive = false;
+      document.getElementById('tb-mode').textContent = 'Board View';
+      gsap.to(camera.position, { x: 0, y: 2.2, z: boardG.position.z + 1.6, duration: 1.25, ease: 'power3.inOut' });
+    }
+    function exitBoardZoom() {
+      boardZoomed = false;
+      document.getElementById('tb-mode').textContent = 'Free Roam';
+      gsap.to(camera.position, { x: 0, y: 1.65, z: 1.5, duration: 1.1, ease: 'power3.inOut' });
+    }
+
+    function handleClick(obj) {
+      if (!obj) return;
+      if (lampClickables.includes(obj)) { toggleLamp(); return; }
+      if (obj === screenMesh) { enterComputerMode(); return; }
+      if (obj === bCork) { zoomToBoard(); return; }
+      const sm = stickyMeshes.find(s => s.mesh === obj);
+      if (sm) { openStickyNote(sm); return; }
+      for (const fm of folderMeshes) {
+        let inFm = false;
+        fm.group.traverse(o => { if (o === obj) inFm = true; });
+        if (inFm) { toggleFolder(fm); return; }
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       ── UI WIRING ──
+    ═══════════════════════════════════════════════════════════ */
+    document.getElementById('enter-btn').addEventListener('click', () => {
+      document.getElementById('intro-overlay').classList.add('hidden');
+      setTimeout(() => { document.getElementById('intro-overlay').style.display = 'none'; plc.lock(); }, 700);
+    });
+
+    renderer.domElement.addEventListener('click', () => {
+      if (movementManager.isLocked()) handleClick(hoverTarget);
+    });
+
+    // Mouse-based raycasting (non-FPS mode)
+    renderer.domElement.addEventListener('mousemove', e => {
+      if (movementManager.isLocked() || computerMode) return;
+      MOUSE_UI.x = (e.clientX / innerWidth) * 2 - 1;
+      MOUSE_UI.y = -(e.clientY / innerHeight) * 2 + 1;
+    });
+    renderer.domElement.addEventListener('click', e => {
+      if (movementManager.isLocked() || computerMode) return;
+      raycaster.setFromCamera(MOUSE_UI, camera);
+      const hits = raycaster.intersectObjects(getAllInteractables(), false);
+      if (!hits.length || hits[0].distance > 9) return;
+      handleClick(hits[0].object);
+    });
+
+    document.getElementById('fp-close').addEventListener('click', () => {
+      document.getElementById('file-panel').classList.remove('open');
+      if (activeFolder) closeFolder(activeFolder);
+    });
+    document.getElementById('sp-close').addEventListener('click', () => {
+      document.getElementById('sticky-panel').classList.remove('open');
+      if (activeStickyRef) { gsap.to(activeStickyRef.mesh.position, { z: activeStickyRef.baseZ, duration: 0.25 }); activeStickyRef = null; }
+    });
+    document.getElementById('esc-btn').addEventListener('click', () => {
+      if (boardZoomed) { exitBoardZoom(); return; }
+      movementManager.unlock();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.code === 'Escape') { if (boardZoomed) { exitBoardZoom(); } }
+    });
+
+    /* ═══════════════════════════════════════════════════════════
+       ── RESIZE ──
+    ═══════════════════════════════════════════════════════════ */
+    window.addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    /* ═══════════════════════════════════════════════════════════
+       ── LOADING COMPLETE ──
+    ═══════════════════════════════════════════════════════════ */
+    const loadTk = setInterval(() => {
+      const lb = document.getElementById('load-bar');
+      const ls = document.getElementById('load-status');
+      if (!lb) return;
+      const steps = ['Building room geometry…', 'Placing furniture…', 'Configuring lighting…', 'Adding interactions…', 'Almost ready…'];
+      const p = Math.min((parseFloat(lb.style.width) || 0) + Math.random() * 14, 92);
+      lb.style.width = p + '%';
+      ls.textContent = steps[Math.min(Math.floor(p / 20), 4)];
+    }, 90);
+
+    function finishLoading() {
+      clearInterval(loadTk);
+      document.getElementById('load-bar').style.width = '100%';
+      document.getElementById('load-status').textContent = 'Ready';
+      setTimeout(() => {
+        const el = document.getElementById('loading-screen');
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 900);
+        document.getElementById('top-bar').classList.add('show');
+      }, 400);
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       ── ANIMATION LOOP ──
+    ═══════════════════════════════════════════════════════════ */
+    const clock = new THREE.Clock();
+    let sceneReady = false;
+
+    (function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta(), t = clock.getElapsedTime();
+
+      // Movement
+      updateMovement(dt);
+
+      // Particles
+      const pp = pGeo.attributes.position;
+      for (let i = 0; i < PC; i++) {
+        pp.array[i * 3] += pVel[i * 3];
+        pp.array[i * 3 + 1] += pVel[i * 3 + 1];
+        pp.array[i * 3 + 2] += pVel[i * 3 + 2];
+        if (pp.array[i * 3 + 1] > 3.5) pp.array[i * 3 + 1] = 0.05;
+        if (Math.abs(pp.array[i * 3]) > 2.8) pVel[i * 3] *= -1;
+        if (Math.abs(pp.array[i * 3 + 2]) > 2.8) pVel[i * 3 + 2] *= -1;
+      }
+      pp.needsUpdate = true;
+
+      // Lamp subtle flicker
+      if (lampOn) lampPt.intensity = lampBaseIntens.spot + Math.sin(t * 2.4) * 0.07 + Math.sin(t * 6.1) * 0.025;
+
+      // Screen idle refresh (every ~3s)
+      if (Math.floor(t) % 3 === 0 && (t % 3) < 0.06) drawScreenIdle();
+
+      // Hover detection in FPS mode
+      if (movementManager.isLocked()) detectHoverFPS();
+
+      renderer.render(scene, camera);
+
+      if (!sceneReady) { sceneReady = true; setTimeout(finishLoading, 700); }
+    })();
+  </script>
+</body>
+
+</html>
